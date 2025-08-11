@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stack Builder - 100 Levels Challenge</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* HUD Elements */
+        .hud-container {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.7);
+            border-bottom: 2px solid #ffcc00;
+            z-index: 100;
+        }
+
+        .hud-section {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .hud-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 8px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .hud-label {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 4px;
+        }
+
+        .hud-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ffcc00;
+        }
+
+        .progress-bar {
+            width: 120px;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            transition: width 0.3s ease;
+        }
+
+        .health-fill {
+            background: linear-gradient(90deg, #f44336, #ff9800);
+        }
+
+        .xp-fill {
+            background: linear-gradient(90deg, #2196F3, #03A9F4);
+        }
+
+        /* Game Area */
+        .game-area {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stack-container {
+            position: relative;
+            width: 300px;
+            height: 500px;
+            display: flex;
+            flex-direction: column-reverse;
+            align-items: center;
+        }
+
+        .block {
+            position: absolute;
+            background: linear-gradient(135deg, #ffcc00, #ff9800);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .moving-block {
+            position: absolute;
+            background: linear-gradient(135deg, #4CAF50, #8BC34A);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            border-top: 2px solid #ffcc00;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            margin: 0 10px;
+            background: linear-gradient(135deg, #ffcc00, #ff9800);
+            border: none;
+            border-radius: 25px;
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #4CAF50, #8BC34A);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #ffcc00;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+            color: #ffcc00;
+        }
+
+        .modal p {
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        /* Objective Text */
+        .objective-container {
+            position: absolute;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 1px solid #ffcc00;
+            text-align: center;
+            z-index: 50;
+            max-width: 80%;
+        }
+
+        .objective-title {
+            color: #ffcc00;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        /* Achievement Popup */
+        .achievement {
+            position: absolute;
+            top: 120px;
+            right: 20px;
+            background: linear-gradient(135deg, #4CAF50, #8BC34A);
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #fff;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            transform: translateX(400px);
+            transition: transform 0.5s ease;
+            z-index: 200;
+            max-width: 300px;
+        }
+
+        .achievement.show {
+            transform: translateX(0);
+        }
+
+        .achievement-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #fff;
+        }
+
+        .achievement-desc {
+            font-size: 14px;
+            color: #fff;
+        }
+
+        /* Notification Feed */
+        .notification-feed {
+            position: absolute;
+            bottom: 100px;
+            left: 20px;
+            width: 300px;
+            z-index: 90;
+        }
+
+        .notification {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-left: 3px solid #ffcc00;
+            transform: translateX(-320px);
+            transition: transform 0.3s ease;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        /* Voice Indicator */
+        .voice-indicator {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid #ffcc00;
+            z-index: 90;
+        }
+
+        .voice-indicator.active {
+            background: rgba(76, 175, 80, 0.7);
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0); }
+        }
+
+        /* Accessibility Options */
+        .accessibility-panel {
+            position: absolute;
+            top: 100px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid #ffcc00;
+            z-index: 95;
+            display: none;
+        }
+
+        .accessibility-option {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .accessibility-option input {
+            margin-right: 10px;
+        }
+
+        /* HUD Opacity Control */
+        .hud-opacity-control {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 95;
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px;
+            border-radius: 8px;
+        }
+
+        .hud-opacity-control label {
+            margin-right: 10px;
+            font-size: 14px;
+        }
+
+        .hud-opacity-control input {
+            width: 100px;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- HUD Container -->
+        <div class="hud-container" id="hudContainer">
+            <div class="hud-section">
+                <div class="hud-item">
+                    <div class="hud-label">LEVEL</div>
+                    <div class="hud-value" id="levelIndicator">1</div>
+                </div>
+                <div class="hud-item">
+                    <div class="hud-label">SCORE</div>
+                    <div class="hud-value" id="scoreDisplay">0</div>
+                </div>
+                <div class="hud-item">
+                    <div class="hud-label">HEALTH</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill health-fill" id="healthBar" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="hud-section">
+                <div class="hud-item">
+                    <div class="hud-label">TIME</div>
+                    <div class="hud-value" id="timeLimit">∞</div>
+                </div>
+                <div class="hud-item">
+                    <div class="hud-label">XP</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill xp-fill" id="xpBar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="hud-item">
+                    <div class="hud-label">BLOCKS</div>
+                    <div class="hud-value" id="blocksPlaced">0</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HUD Opacity Control -->
+        <div class="hud-opacity-control">
+            <label for="hudOpacity">HUD Opacity:</label>
+            <input type="range" id="hudOpacity" min="0.1" max="1" step="0.1" value="0.7">
+        </div>
+
+        <!-- Game Area -->
+        <div class="game-area">
+            <div class="objective-container" id="objectiveContainer">
+                <div class="objective-title">OBJECTIVE</div>
+                <div id="objectiveText">Stack blocks as high as you can!</div>
+            </div>
+
+            <div class="stack-container" id="stackContainer">
+                <!-- Blocks will be added here dynamically -->
+            </div>
+
+            <!-- Moving Block -->
+            <div class="moving-block" id="movingBlock"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <button class="btn" id="dropBtn">DROP BLOCK</button>
+            <button class="btn btn-secondary" id="restartBtn">RESTART LEVEL</button>
+            <button class="btn btn-secondary" id="menuBtn">MAIN MENU</button>
+            <button class="btn btn-secondary" id="accessibilityBtn">ACCESSIBILITY</button>
+        </div>
+
+        <!-- Achievement Popup -->
+        <div class="achievement" id="achievementPopup">
+            <div class="achievement-title" id="achievementTitle">Achievement Unlocked!</div>
+            <div class="achievement-desc" id="achievementDesc">You've completed your first level!</div>
+        </div>
+
+        <!-- Notification Feed -->
+        <div class="notification-feed" id="notificationFeed">
+            <!-- Notifications will be added here dynamically -->
+        </div>
+
+        <!-- Voice Indicator -->
+        <div class="voice-indicator" id="voiceIndicator">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                <line x1="12" y1="19" x2="12" y2="23"></line>
+                <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+        </div>
+
+        <!-- Accessibility Panel -->
+        <div class="accessibility-panel" id="accessibilityPanel">
+            <div class="accessibility-option">
+                <input type="checkbox" id="highContrast">
+                <label for="highContrast">High Contrast Mode</label>
+            </div>
+            <div class="accessibility-option">
+                <input type="checkbox" id="largeText">
+                <label for="largeText">Large Text</label>
+            </div>
+            <div class="accessibility-option">
+                <input type="checkbox" id="reduceMotion">
+                <label for="reduceMotion">Reduce Motion</label>
+            </div>
+            <div class="accessibility-option">
+                <input type="checkbox" id="voiceEnabled" checked>
+                <label for="voiceEnabled">Voice Assistant</label>
+            </div>
+        </div>
+
+        <!-- Modals -->
+        <div class="modal" id="gameModal">
+            <div class="modal-content">
+                <h2 id="modalTitle">Stack Builder</h2>
+                <p id="modalText">Welcome to Stack Builder! Stack blocks as high as you can to complete each level.</p>
+                <button class="btn" id="modalBtn">START GAME</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game variables
+        let gameState = {
+            level: 1,
+            score: 0,
+            health: 100,
+            xp: 0,
+            blocksPlaced: 0,
+            timeLimit: null,
+            timeRemaining: null,
+            gameActive: false,
+            blockSpeed: 2,
+            blockDirection: 1,
+            blockWidth: 100,
+            blockHeight: 30,
+            stackHeight: 0,
+            perfectStacks: 0,
+            achievements: [],
+            voiceEnabled: true,
+            soundEnabled: true
+        };
+
+        // DOM elements
+        const elements = {
+            stackContainer: document.getElementById('stackContainer'),
+            movingBlock: document.getElementById('movingBlock'),
+            dropBtn: document.getElementById('dropBtn'),
+            restartBtn: document.getElementById('restartBtn'),
+            menuBtn: document.getElementById('menuBtn'),
+            accessibilityBtn: document.getElementById('accessibilityBtn'),
+            gameModal: document.getElementById('gameModal'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalText: document.getElementById('modalText'),
+            modalBtn: document.getElementById('modalBtn'),
+            levelIndicator: document.getElementById('levelIndicator'),
+            scoreDisplay: document.getElementById('scoreDisplay'),
+            healthBar: document.getElementById('healthBar'),
+            timeLimit: document.getElementById('timeLimit'),
+            xpBar: document.getElementById('xpBar'),
+            blocksPlaced: document.getElementById('blocksPlaced'),
+            objectiveText: document.getElementById('objectiveText'),
+            achievementPopup: document.getElementById('achievementPopup'),
+            achievementTitle: document.getElementById('achievementTitle'),
+            achievementDesc: document.getElementById('achievementDesc'),
+            notificationFeed: document.getElementById('notificationFeed'),
+            voiceIndicator: document.getElementById('voiceIndicator'),
+            accessibilityPanel: document.getElementById('accessibilityPanel'),
+            hudContainer: document.getElementById('hudContainer'),
+            hudOpacity: document.getElementById('hudOpacity'),
+            highContrast: document.getElementById('highContrast'),
+            largeText: document.getElementById('largeText'),
+            reduceMotion: document.getElementById('reduceMotion'),
+            voiceEnabledCheckbox: document.getElementById('voiceEnabled')
+        };
+
+        // Sound effects
+        const sounds = {
+            drop: createSound(200, 0.1, 'sine'),
+            perfect: createSound(800, 0.2, 'sine'),
+            miss: createSound(100, 0.3, 'sawtooth'),
+            levelComplete: createSound(523.25, 0.5, 'sine'), // C5
+            gameOver: createSound(130.81, 1, 'sawtooth'), // C3
+            achievement: createSound(659.25, 0.5, 'sine') // E5
+        };
+
+        // Create a simple sound using Web Audio API
+        function createSound(frequency, duration, type = 'sine') {
+            return function() {
+                if (!gameState.soundEnabled) return;
+                
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                oscillator.type = type;
+                oscillator.frequency.value = frequency;
+                
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+                
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + duration);
+            };
+        }
+
+        // Text-to-speech function
+        function speak(text) {
+            if (!gameState.voiceEnabled) return;
+            
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 1.0;
+                utterance.pitch = 1.0;
+                utterance.volume = 0.8;
+                
+                utterance.onstart = () => {
+                    elements.voiceIndicator.classList.add('active');
+                };
+                
+                utterance.onend = () => {
+                    elements.voiceIndicator.classList.remove('active');
+                };
+                
+                speechSynthesis.speak(utterance);
+            }
+        }
+
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'notification';
+            notification.textContent = message;
+            
+            elements.notificationFeed.appendChild(notification);
+            
+            // Trigger animation
+            setTimeout(() => {
+                notification.classList.add('show');
+            }, 10);
+            
+            // Remove after delay
+            setTimeout(() => {
+                notification.classList.remove('show');
+                setTimeout(() => {
+                    elements.notificationFeed.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        // Show achievement
+        function showAchievement(title, description) {
+            elements.achievementTitle.textContent = title;
+            elements.achievementDesc.textContent = description;
+            
+            elements.achievementPopup.classList.add('show');
+            
+            // Play achievement sound
+            sounds.achievement();
+            
+            // Speak achievement
+            speak(`Achievement unlocked: ${title}. ${description}`);
+            
+            // Hide after delay
+            setTimeout(() => {
+                elements.achievementPopup.classList.remove('show');
+            }, 5000);
+            
+            // Add to achievements list
+            gameState.achievements.push({ title, description });
+        }
+
+        // Update HUD
+        function updateHUD() {
+            elements.levelIndicator.textContent = gameState.level;
+            elements.scoreDisplay.textContent = gameState.score;
+            elements.healthBar.style.width = `${gameState.health}%`;
+            elements.blocksPlaced.textContent = gameState.blocksPlaced;
+            
+            // Update XP bar
+            const xpPercent = (gameState.xp % 100) / 100 * 100;
+            elements.xpBar.style.width = `${xpPercent}%`;
+            
+            // Update time limit if applicable
+            if (gameState.timeLimit) {
+                const minutes = Math.floor(gameState.timeRemaining / 60);
+                const seconds = gameState.timeRemaining % 60;
+                elements.timeLimit.textContent = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+            }
+        }
+
+        // Initialize game
+        function initGame() {
+            // Reset game state
+            gameState.level = 1;
+            gameState.score = 0;
+            gameState.health = 100;
+            gameState.xp = 0;
+            gameState.blocksPlaced = 0;
+            gameState.gameActive = false;
+            gameState.blockSpeed = 2;
+            gameState.blockDirection = 1;
+            gameState.stackHeight = 0;
+            gameState.perfectStacks = 0;
+            
+            // Clear stack
+            elements.stackContainer.innerHTML = '';
+            
+            // Add base block
+            const baseBlock = document.createElement('div');
+            baseBlock.className = 'block';
+            baseBlock.style.width = `${gameState.blockWidth}px`;
+            baseBlock.style.height = `${gameState.blockHeight}px`;
+            baseBlock.style.bottom = '0px';
+            elements.stackContainer.appendChild(baseBlock);
+            
+            // Update HUD
+            updateHUD();
+            
+            // Setup moving block
+            resetMovingBlock();
+            
+            // Show welcome modal
+            showModal('Stack Builder', 'Welcome to Stack Builder! Stack blocks as high as you can to complete each level. Press START GAME to begin.', 'START GAME');
+            
+            // Speak welcome message
+            speak('Welcome to Stack Builder! Stack blocks as high as you can to complete each level.');
+        }
+
+        // Setup moving block
+        function resetMovingBlock() {
+            const containerWidth = elements.stackContainer.offsetWidth;
+            const blockWidth = Math.min(gameState.blockWidth, containerWidth);
+            
+            elements.movingBlock.style.width = `${blockWidth}px`;
+            elements.movingBlock.style.height = `${gameState.blockHeight}px`;
+            elements.movingBlock.style.bottom = `${gameState.stackHeight + gameState.blockHeight}px`;
+            elements.movingBlock.style.left = '0px';
+            
+            gameState.blockDirection = 1;
+        }
+
+        // Show modal
+        function showModal(title, text, buttonText) {
+            elements.modalTitle.textContent = title;
+            elements.modalText.textContent = text;
+            elements.modalBtn.textContent = buttonText;
+            elements.gameModal.style.display = 'flex';
+        }
+
+        // Hide modal
+        function hideModal() {
+            elements.gameModal.style.display = 'none';
+        }
+
+        // Start level
+        function startLevel() {
+            gameState.gameActive = true;
+            
+            // Set level-specific parameters
+            setLevelParameters();
+            
+            // Update objective text
+            updateObjectiveText();
+            
+            // Start moving block animation
+            animateMovingBlock();
+            
+            // Speak level start
+            speak(`Level ${gameState.level} started. ${getLevelObjective()}`);
+            
+            // Show notification
+            showNotification(`Level ${gameState.level} started`);
+        }
+
+        // Set level-specific parameters
+        function setLevelParameters() {
+            // Base parameters
+            let blockWidth = 100;
+            let blockSpeed = 2;
+            let timeLimit = null;
+            let health = 100;
+            
+            // Adjust parameters based on level
+            if (gameState.level <= 10) {
+                // Levels 1-10: Easy
+                blockWidth = 100 - (gameState.level - 1) * 5;
+                blockSpeed = 2 + (gameState.level - 1) * 0.2;
+            } else if (gameState.level <= 30) {
+                // Levels 11-30: Medium
+                blockWidth = 60 - (gameState.level - 11) * 1.5;
+                blockSpeed = 4 + (gameState.level - 11) * 0.3;
+            } else if (gameState.level <= 60) {
+                // Levels 31-60: Hard
+                blockWidth = 35 - (gameState.level - 31) * 0.5;
+                blockSpeed = 10 + (gameState.level - 31) * 0.4;
+            } else {
+                // Levels 61-100: Expert
+                blockWidth = 25 - (gameState.level - 61) * 0.2;
+                blockSpeed = 22 + (gameState.level - 61) * 0.5;
+            }
+            
+            // Special level types
+            if (gameState.level % 10 === 0) {
+                // Every 10th level is a timed challenge
+                timeLimit = 60 - Math.floor(gameState.level / 10) * 5;
+                gameState.timeRemaining = timeLimit;
+                startTimer();
+            }
+            
+            if (gameState.level % 15 === 0) {
+                // Every 15th level has limited health
+                health = 50;
+            }
+            
+            // Apply parameters
+            gameState.blockWidth = Math.max(blockWidth, 15);
+            gameState.blockSpeed = blockSpeed;
+            gameState.timeLimit = timeLimit;
+            gameState.health = health;
+            
+            // Reset moving block
+            resetMovingBlock();
+            
+            // Update HUD
+            updateHUD();
+        }
+
+        // Start timer for timed levels
+        function startTimer() {
+            if (!gameState.timeLimit) return;
+            
+            const timerInterval = setInterval(() => {
+                if (!gameState.gameActive) {
+                    clearInterval(timerInterval);
+                    return;
+                }
+                
+                gameState.timeRemaining--;
+                updateHUD();
+                
+                if (gameState.timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    levelComplete();
+                }
+            }, 1000);
+        }
+
+        // Update objective text based on level
+        function updateObjectiveText() {
+            let objective = getLevelObjective();
+            elements.objectiveText.textContent = objective;
+        }
+
+        // Get level objective text
+        function getLevelObjective() {
+            if (gameState.level % 10 === 0) {
+                return `Stack as many blocks as you can in ${gameState.timeLimit} seconds!`;
+            } else if (gameState.level % 15 === 0) {
+                return `Be careful! You have limited health. Stack ${10 - Math.floor(gameState.level / 15)} perfect blocks!`;
+            } else if (gameState.level % 5 === 0) {
+                return `Challenge level! Stack ${5 + Math.floor(gameState.level / 5)} blocks with decreasing sizes!`;
+            } else {
+                return `Stack blocks to reach the target height of ${gameState.level * 3} blocks!`;
+            }
+        }
+
+        // Animate moving block
+        function animateMovingBlock() {
+            if (!gameState.gameActive) return;
+            
+            const containerWidth = elements.stackContainer.offsetWidth;
+            const blockWidth = parseInt(elements.movingBlock.style.width);
+            const currentLeft = parseInt(elements.movingBlock.style.left) || 0;
+            
+            // Calculate new position
+            let newLeft = currentLeft + gameState.blockSpeed * gameState.blockDirection;
+            
+            // Check if block hit the edge
+            if (newLeft <= 0) {
+                newLeft = 0;
+                gameState.blockDirection = 1;
+            } else if (newLeft + blockWidth >= containerWidth) {
+                newLeft = containerWidth - blockWidth;
+                gameState.blockDirection = -1;
+            }
+            
+            // Apply new position
+            elements.movingBlock.style.left = `${newLeft}px`;
+            
+            // Continue animation
+            if (!gameState.reduceMotion) {
+                requestAnimationFrame(animateMovingBlock);
+            } else {
+                setTimeout(animateMovingBlock, 50);
+            }
+        }
+
+        // Drop block
+        function dropBlock() {
+            if (!gameState.gameActive) return;
+            
+            // Get positions
+            const movingBlockLeft = parseInt(elements.movingBlock.style.left);
+            const movingBlockWidth = parseInt(elements.movingBlock.style.width);
+            
+            // Get the last block in the stack
+            const lastBlock = elements.stackContainer.lastElementChild;
+            const lastBlockLeft = parseInt(lastBlock.style.left) || 0;
+            const lastBlockWidth = parseInt(lastBlock.style.width);
+            
+            // Calculate overlap
+            const overlapStart = Math.max(movingBlockLeft, lastBlockLeft);
+            const overlapEnd = Math.min(movingBlockLeft + movingBlockWidth, lastBlockLeft + lastBlockWidth);
+            const overlapWidth = overlapEnd - overlapStart;
+            
+            // Check if block landed on stack
+            if (overlapWidth > 0) {
+                // Create new block
+                const newBlock = document.createElement('div');
+                newBlock.className = 'block';
+                
+                // Calculate new block position and size
+                const newBlockLeft = overlapStart;
+                const newBlockWidth = overlapWidth;
+                
+                // Apply styles
+                newBlock.style.width = `${newBlockWidth}px`;
+                newBlock.style.height = `${gameState.blockHeight}px`;
+                newBlock.style.left = `${newBlockLeft}px`;
+                newBlock.style.bottom = `${gameState.stackHeight + gameState.blockHeight}px`;
+                
+                // Add to stack
+                elements.stackContainer.appendChild(newBlock);
+                
+                // Update game state
+                gameState.blocksPlaced++;
+                gameState.stackHeight += gameState.blockHeight;
+                
+                // Calculate score based on accuracy
+                const accuracy = overlapWidth / movingBlockWidth;
+                const points = Math.floor(accuracy * 100 * gameState.level);
+                gameState.score += points;
+                gameState.xp += Math.floor(accuracy * 10);
+                
+                // Check for perfect stack
+                if (accuracy > 0.95) {
+                    gameState.perfectStacks++;
+                    showNotification('Perfect stack! +50 bonus points');
+                    gameState.score += 50;
+                    sounds.perfect();
+                    
+                    // Check for perfect stack achievement
+                    if (gameState.perfectStacks === 5 && !gameState.achievements.some(a => a.title === 'Perfectionist')) {
+                        showAchievement('Perfectionist', 'Stack 5 perfect blocks in a row');
+                    }
+                } else {
+                    sounds.drop();
+                }
+                
+                // Check if level complete
+                checkLevelComplete();
+                
+                // Reset moving block with new width
+                gameState.blockWidth = newBlockWidth;
+                resetMovingBlock();
+                
+                // Continue animation
+                if (gameState.gameActive) {
+                    if (!gameState.reduceMotion) {
+                        requestAnimationFrame(animateMovingBlock);
+                    } else {
+                        setTimeout(animateMovingBlock, 50);
+                    }
+                }
+            } else {
+                // Missed the stack
+                missedBlock();
+            }
+            
+            // Update HUD
+            updateHUD();
+        }
+
+        // Handle missed block
+        function missedBlock() {
+            // Play miss sound
+            sounds.miss();
+            
+            // Reduce health
+            gameState.health -= 20;
+            
+            // Show notification
+            showNotification('Missed! -20 health');
+            
+            // Speak feedback
+            speak('Missed the stack. Be more careful!');
+            
+            // Check game over
+            if (gameState.health <= 0) {
+                gameOver();
+            } else {
+                // Reset moving block
+                resetMovingBlock();
+                
+                // Continue animation
+                if (gameState.gameActive) {
+                    if (!gameState.reduceMotion) {
+                        requestAnimationFrame(animateMovingBlock);
+                    } else {
+                        setTimeout(animateMovingBlock, 50);
+                    }
+                }
+            }
+        }
+
+        // Check if level is complete
+        function checkLevelComplete() {
+            let levelComplete = false;
+            
+            // Different completion conditions based on level type
+            if (gameState.level % 10 === 0) {
+                // Timed level - complete when timer runs out
+                // This is handled in the timer function
+            } else if (gameState.level % 15 === 0) {
+                // Limited health level - complete when enough perfect stacks
+                const requiredPerfectStacks = 10 - Math.floor(gameState.level / 15);
+                if (gameState.perfectStacks >= requiredPerfectStacks) {
+                    levelComplete = true;
+                }
+            } else if (gameState.level % 5 === 0) {
+                // Challenge level - complete when certain number of blocks stacked
+                const requiredBlocks = 5 + Math.floor(gameState.level / 5);
+                if (gameState.blocksPlaced >= requiredBlocks) {
+                    levelComplete = true;
+                }
+            } else {
+                // Regular level - complete when target height reached
+                const targetHeight = gameState.level * 3 * gameState.blockHeight;
+                if (gameState.stackHeight >= targetHeight) {
+                    levelComplete = true;
+                }
+            }
+            
+            if (levelComplete) {
+                levelComplete();
+            }
+        }
+
+        // Level complete
+        function levelComplete() {
+            gameState.gameActive = false;
+            
+            // Play level complete sound
+            sounds.levelComplete();
+            
+            // Calculate bonus
+            const timeBonus = gameState.timeLimit ? gameState.timeRemaining * 10 : 0;
+            const healthBonus = gameState.health * 5;
+            const totalBonus = timeBonus + healthBonus;
+            
+            gameState.score += totalBonus;
+            gameState.xp += 25;
+            
+            // Update HUD
+            updateHUD();
+            
+            // Show level complete modal
+            showModal(
+                `Level ${gameState.level} Complete!`,
+                `Score: ${gameState.score}\nBonus: ${totalBonus}\nPerfect stacks: ${gameState.perfectStacks}`,
+                'NEXT LEVEL'
+            );
+            
+            // Speak level complete
+            speak(`Level ${gameState.level} complete! Your score is ${gameState.score}.`);
+            
+            // Check for achievements
+            checkAchievements();
+        }
+
+        // Check for achievements
+        function checkAchievements() {
+            // First level completion
+            if (gameState.level === 1 && !gameState.achievements.some(a => a.title === 'First Steps')) {
+                showAchievement('First Steps', 'Complete your first level');
+            }
+            
+            // Level milestones
+            if (gameState.level === 10 && !gameState.achievements.some(a => a.title === 'Decade')) {
+                showAchievement('Decade', 'Complete 10 levels');
+            }
+            
+            if (gameState.level === 25 && !gameState.achievements.some(a => a.title === 'Quarter Century')) {
+                showAchievement('Quarter Century', 'Complete 25 levels');
+            }
+            
+            if (gameState.level === 50 && !gameState.achievements.some(a => a.title === 'Halfway There')) {
+                showAchievement('Halfway There', 'Complete 50 levels');
+            }
+            
+            if (gameState.level === 100 && !gameState.achievements.some(a => a.title === 'Stack Master')) {
+                showAchievement('Stack Master', 'Complete all 100 levels');
+            }
+            
+            // Score milestones
+            if (gameState.score >= 1000 && !gameState.achievements.some(a => a.title === 'Scorer')) {
+                showAchievement('Scorer', 'Reach a score of 1000');
+            }
+            
+            if (gameState.score >= 10000 && !gameState.achievements.some(a => a.title === 'High Scorer')) {
+                showAchievement('High Scorer', 'Reach a score of 10000');
+            }
+            
+            // Perfect stack milestones
+            if (gameState.perfectStacks >= 10 && !gameState.achievements.some(a => a.title === 'Precision Master')) {
+                showAchievement('Precision Master', 'Get 10 perfect stacks');
+            }
+        }
+
+        // Game over
+        function gameOver() {
+            gameState.gameActive = false;
+            
+            // Play game over sound
+            sounds.gameOver();
+            
+            // Show game over modal
+            showModal(
+                'Game Over',
+                `You reached level ${gameState.level} with a score of ${gameState.score}.\nBlocks placed: ${gameState.blocksPlaced}`,
+                'TRY AGAIN'
+            );
+            
+            // Speak game over
+            speak(`Game over. You reached level ${gameState.level} with a score of ${gameState.score}.`);
+        }
+
+        // Restart level
+        function restartLevel() {
+            // Reset level-specific state
+            gameState.health = 100;
+            gameState.blocksPlaced = 0;
+            gameState.stackHeight = 0;
+            gameState.perfectStacks = 0;
+            gameState.timeRemaining = gameState.timeLimit;
+            
+            // Clear stack except base
+            const blocks = elements.stackContainer.querySelectorAll('.block');
+            for (let i = 1; i < blocks.length; i++) {
+                blocks[i].remove();
+            }
+            
+            // Reset moving block
+            resetMovingBlock();
+            
+            // Update HUD
+            updateHUD();
+            
+            // Start level
+            startLevel();
+            
+            // Show notification
+            showNotification(`Level ${gameState.level} restarted`);
+            
+            // Speak restart
+            speak(`Level ${gameState.level} restarted`);
+        }
+
+        // Next level
+        function nextLevel() {
+            gameState.level++;
+            
+            // Reset level-specific state
+            gameState.health = 100;
+            gameState.blocksPlaced = 0;
+            gameState.stackHeight = 0;
+            gameState.perfectStacks = 0;
+            gameState.timeLimit = null;
+            gameState.timeRemaining = null;
+            
+            // Clear stack except base
+            const blocks = elements.stackContainer.querySelectorAll('.block');
+            for (let i = 1; i < blocks.length; i++) {
+                blocks[i].remove();
+            }
+            
+            // Reset moving block
+            resetMovingBlock();
+            
+            // Hide modal
+            hideModal();
+            
+            // Start level
+            startLevel();
+        }
+
+        // Event listeners
+        elements.dropBtn.addEventListener('click', dropBlock);
+        elements.restartBtn.addEventListener('click', restartLevel);
+        elements.menuBtn.addEventListener('click', () => {
+            gameState.gameActive = false;
+            showModal('Stack Builder', 'Game paused. Return to menu?', 'RESUME');
+        });
+        elements.modalBtn.addEventListener('click', () => {
+            const buttonText = elements.modalBtn.textContent;
+            hideModal();
+            
+            if (buttonText === 'START GAME') {
+                startLevel();
+            } else if (buttonText === 'NEXT LEVEL') {
+                nextLevel();
+            } else if (buttonText === 'TRY AGAIN') {
+                initGame();
+            } else if (buttonText === 'RESUME') {
+                startLevel();
+            }
+        });
+        
+        // Accessibility panel
+        elements.accessibilityBtn.addEventListener('click', () => {
+            elements.accessibilityPanel.style.display = 
+                elements.accessibilityPanel.style.display === 'block' ? 'none' : 'block';
+        });
+        
+        // HUD opacity control
+        elements.hudOpacity.addEventListener('input', (e) => {
+            elements.hudContainer.style.opacity = e.target.value;
+        });
+        
+        // Accessibility options
+        elements.highContrast.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                document.body.style.filter = 'contrast(1.5)';
+            } else {
+                document.body.style.filter = 'none';
+            }
+        });
+        
+        elements.largeText.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                document.body.style.fontSize = '1.2em';
+            } else {
+                document.body.style.fontSize = '1em';
+            }
+        });
+        
+        elements.reduceMotion.addEventListener('change', (e) => {
+            gameState.reduceMotion = e.target.checked;
+        });
+        
+        elements.voiceEnabledCheckbox.addEventListener('change', (e) => {
+            gameState.voiceEnabled = e.target.checked;
+        });
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                dropBlock();
+            } else if (e.code === 'KeyR') {
+                restartLevel();
+            } else if (e.code === 'Escape') {
+                elements.accessibilityPanel.style.display = 'none';
+            }
+        });
+        
+        // Initialize game on load
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
